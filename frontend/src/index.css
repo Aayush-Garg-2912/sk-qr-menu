@@ -1,0 +1,96 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-darkBg text-gray-100 min-h-screen overflow-x-hidden font-sans antialiased;
+    background-image: 
+      radial-gradient(at 10% 20%, rgba(177, 13, 201, 0.05) 0px, transparent 50%),
+      radial-gradient(at 90% 80%, rgba(0, 242, 254, 0.05) 0px, transparent 50%),
+      radial-gradient(at 50% 50%, rgba(9, 10, 18, 1) 0px, rgba(9, 10, 18, 1) 100%);
+    background-attachment: fixed;
+  }
+}
+
+@layer components {
+  /* 3D Glassmorphic Panel */
+  .glass-panel {
+    @apply bg-glassBg backdrop-blur-lg border border-glassBorder rounded-2xl shadow-glass transition-all duration-300;
+  }
+  
+  .glass-panel-hover {
+    @apply hover:border-white/10 hover:shadow-neon-cyan hover:bg-white/[0.03];
+  }
+
+  /* Interactive Elements */
+  .glass-input {
+    @apply bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-neonCyan focus:ring-1 focus:ring-neonCyan transition-all duration-200;
+  }
+
+  /* Glassmorphic Neon Buttons */
+  .btn-neon-cyan {
+    @apply bg-neonCyan/10 border border-neonCyan text-neonCyan hover:bg-neonCyan hover:text-darkBg font-semibold py-3 px-6 rounded-xl transition-all duration-300 shadow-[0_0_15px_rgba(0,242,254,0.2)] hover:shadow-neon-cyan;
+  }
+  
+  .btn-neon-pink {
+    @apply bg-neonPink/10 border border-neonPink text-neonPink hover:bg-neonPink hover:text-white font-semibold py-3 px-6 rounded-xl transition-all duration-300 shadow-[0_0_15px_rgba(255,8,68,0.2)] hover:shadow-neon-pink;
+  }
+
+  /* Text glow effects */
+  .text-glow-cyan {
+    text-shadow: 0 0 10px rgba(0, 242, 254, 0.6);
+  }
+  
+  .text-glow-pink {
+    text-shadow: 0 0 10px rgba(255, 8, 68, 0.6);
+  }
+}
+
+.font-playfair {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.font-inter {
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+/* Custom Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.01);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 242, 254, 0.3);
+}
+
+/* Custom Floating Blob Animations */
+@keyframes blob-float-1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(30px, -50px) scale(1.15); }
+  66% { transform: translate(-20px, 20px) scale(0.9); }
+}
+@keyframes blob-float-2 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-40px, 50px) scale(1.1); }
+}
+@keyframes blob-float-3 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(40px, -40px) scale(0.95); }
+}
+
+.animate-blob-1 {
+  animation: blob-float-1 22s infinite ease-in-out;
+}
+.animate-blob-2 {
+  animation: blob-float-2 18s infinite ease-in-out;
+}
+.animate-blob-3 {
+  animation: blob-float-3 26s infinite ease-in-out;
+}
