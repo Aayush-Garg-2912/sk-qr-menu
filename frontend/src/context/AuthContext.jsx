@@ -3,7 +3,13 @@ import axios from 'axios';
 
 const AuthContext = createContext();
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+let API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+if (API_URL) {
+  API_URL = API_URL.replace(/\/$/, ''); // Remove trailing slash if exists
+  if (!API_URL.endsWith('/api')) {
+    API_URL += '/api';
+  }
+}
 
 // Create configured axios instance
 export const api = axios.create({

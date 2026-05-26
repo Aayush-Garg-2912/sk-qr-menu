@@ -4,7 +4,13 @@ import axios from 'axios';
 import { ShoppingBag, MessageSquare, Sparkles, FileText, CheckCircle2, ChevronRight, Search, X, ArrowRight } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+let API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+if (API_URL) {
+  API_URL = API_URL.replace(/\/$/, ''); // Remove trailing slash if exists
+  if (!API_URL.endsWith('/api')) {
+    API_URL += '/api';
+  }
+}
 
 export default function CustomerMenu() {
   const { id } = useParams();
