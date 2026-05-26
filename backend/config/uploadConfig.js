@@ -8,6 +8,12 @@ import dotenv from 'dotenv';
 // Load env variables
 dotenv.config();
 
+// Clean environment variables helper (removes accidental quotes and trailing whitespace)
+const cleanEnvVar = (val) => {
+  if (!val) return '';
+  return val.trim().replace(/^['"]|['"]$/g, '');
+};
+
 // Configure Cloudinary if credentials are present
 const isCloudinaryConfigured =
   process.env.CLOUDINARY_CLOUD_NAME &&
@@ -15,12 +21,23 @@ const isCloudinaryConfigured =
   process.env.CLOUDINARY_API_SECRET;
 
 if (isCloudinaryConfigured) {
+  const cloudName = cleanEnvVar(process.env.CLOUDINARY_CLOUD_NAME);
+  const apiKey = cleanEnvVar(process.env.CLOUDINARY_API_KEY);
+  const apiSecret = cleanEnvVar(process.env.CLOUDINARY_API_SECRET);
+
   cloudinary.config({
-    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-    api_key: process.env.CLOUDINARY_API_KEY,
-    api_secret: process.env.CLOUDINARY_API_SECRET,
+    cloud_name: cloudName,
+    api_key: apiKey,
+    api_secret: apiSecret,
   });
+  
+  const currentConf = cloudinary.config();
   console.log('Cloudinary storage successfully initialized');
+  console.log('Loaded Cloudinary Diagnostics:', {
+    cloud_name: currentConf.cloud_name,
+    api_key: currentConf.api_key ? currentConf.api_key.substring(0, 4) + '***' : 'undefined',
+    has_secret: !!currentConf.api_secret
+  });
 } else {
   console.log('Cloudinary credentials missing in .env. Falling back to local disk storage.');
 }
