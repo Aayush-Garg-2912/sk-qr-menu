@@ -3,6 +3,15 @@ import { useAuth, api } from '../context/AuthContext';
 import { LogOut, Plus, Trash2, Globe, Sparkles, QrCode, Download, Settings, ShoppingBag, ArrowRight, Search, CheckCircle, Palette, ChevronUp, ChevronDown } from 'lucide-react';
 import { QRCode } from 'react-qrcode-logo';
 
+const formatPrice = (price) => {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(price);
+};
+
 export default function AdminDashboard() {
   const { shop, logout, refreshShop } = useAuth();
   const [products, setProducts] = useState([]);
@@ -561,7 +570,7 @@ export default function AdminDashboard() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#6B7280] mb-1">Price ($)</label>
+                  <label className="block text-xs font-semibold text-[#6B7280] mb-1">Price (₹)</label>
                   <input
                     type="number"
                     step="0.01"
@@ -654,7 +663,7 @@ export default function AdminDashboard() {
                       )}
                       <div>
                         <h3 className="font-bold text-sm text-[#1A1A1A]">{product.itemName}</h3>
-                        <p className="text-xs text-[#FF5A36] font-bold">${product.price.toFixed(2)}</p>
+                        <p className="text-xs text-[#FF5A36] font-bold">{formatPrice(product.price)}</p>
                       </div>
                     </div>
 
@@ -1043,7 +1052,7 @@ export default function AdminDashboard() {
                                     <div className="p-2 space-y-1 bg-white flex flex-col justify-between flex-grow">
                                       <div className="space-y-0.5">
                                         <h4 className="font-extrabold text-[#1A1A1A] text-[10px] truncate leading-tight">{product.itemName}</h4>
-                                        <p className="text-[9px] text-[#FF5A36] font-bold">${product.price.toFixed(2)}</p>
+                                        <p className="text-[9px] text-[#FF5A36] font-bold">{formatPrice(product.price)}</p>
                                       </div>
                                       <button className="bg-[#FAFAFA] border border-[#EFEFEF] text-[#FF5A36] text-[8px] font-black py-0.5 w-full rounded-lg shadow-sm">
                                         + ADD
@@ -1069,7 +1078,7 @@ export default function AdminDashboard() {
                   </div>
                   <div>
                     <p className="text-[7px] text-gray-400 font-bold uppercase leading-none mb-0.5">2 items</p>
-                    <p className="font-extrabold text-white leading-none">$24.98</p>
+                    <p className="font-extrabold text-white leading-none">₹24.98</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1 font-black text-[#FF5A36] uppercase text-[9px]">

@@ -12,6 +12,15 @@ if (API_URL) {
   }
 }
 
+const formatPrice = (price) => {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(price);
+};
+
 export default function CustomerMenu() {
   const { id } = useParams();
   const [shop, setShop] = useState(null);
@@ -131,8 +140,8 @@ export default function CustomerMenu() {
     cartItems.forEach((item) => {
       doc.text(item.product.itemName, 15, y);
       doc.text(String(item.qty), 117, y);
-      doc.text(`$${item.product.price.toFixed(2)}`, 140, y);
-      doc.text(`$${(item.product.price * item.qty).toFixed(2)}`, 170, y);
+      doc.text(`Rs. ${item.product.price.toFixed(2)}`, 140, y);
+      doc.text(`Rs. ${(item.product.price * item.qty).toFixed(2)}`, 170, y);
       y += 10;
     });
 
@@ -142,7 +151,7 @@ export default function CustomerMenu() {
     doc.setTextColor(26, 26, 26);
     doc.text('TOTAL:', 125, y + 5);
     doc.setTextColor(255, 90, 54);
-    doc.text(`$${cartTotal.toFixed(2)}`, 170, y + 5);
+    doc.text(`Rs. ${cartTotal.toFixed(2)}`, 170, y + 5);
 
     doc.setTextColor(150, 150, 150);
     doc.setFontSize(9);
@@ -166,9 +175,9 @@ export default function CustomerMenu() {
 
     let message = `*New Order from SK QR Menu*\n\n`;
     cartItems.forEach((item) => {
-      message += `• *${item.product.itemName}* x ${item.qty} - $${(item.product.price * item.qty).toFixed(2)}\n`;
+      message += `• *${item.product.itemName}* x ${item.qty} - ₹${(item.product.price * item.qty).toFixed(2)}\n`;
     });
-    message += `\n*Grand Total: $${cartTotal.toFixed(2)}*\n\n_(Invoice receipt downloaded)_`;
+    message += `\n*Grand Total: ₹${cartTotal.toFixed(2)}*\n\n_(Invoice receipt downloaded)_`;
 
     const cleanedPhone = shop.whatsappNumber.replace(/[^0-9]/g, '');
     const url = `https://wa.me/${cleanedPhone}?text=${encodeURIComponent(message)}`;
@@ -358,7 +367,7 @@ export default function CustomerMenu() {
                           {/* Price & Action Button */}
                           <div className="flex items-center justify-between gap-2 pt-1">
                             <span className="text-sm text-[#FF5A36] font-bold">
-                              ${product.price.toFixed(2)}
+                              {formatPrice(product.price)}
                             </span>
                             
                             <div className="w-24">
@@ -411,7 +420,7 @@ export default function CustomerMenu() {
             </div>
             <div>
               <p className="text-[10px] text-gray-400 font-bold tracking-wider uppercase leading-none mb-0.5">{cartItems.length} items added</p>
-              <p className="text-md font-extrabold text-white leading-none">${cartTotal.toFixed(2)}</p>
+              <p className="text-md font-extrabold text-white leading-none">{formatPrice(cartTotal)}</p>
             </div>
           </div>
           

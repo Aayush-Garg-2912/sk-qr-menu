@@ -242,7 +242,7 @@ export default function Home() {
                         <p className="text-[9px] text-slate-400 line-clamp-2 leading-snug">Avocado slices, black truffles, mixed organic greens, balsamic drizzle.</p>
                       </div>
                       <div className="flex justify-between items-center">
-                        <span className="text-[#FF5A36] text-xs font-black">$14.99</span>
+                        <span className="text-[#FF5A36] text-xs font-black">₹14.99</span>
                         <span className="text-[9px] font-bold text-white bg-[#FF5A36] px-2 py-0.5 rounded-lg">+ ADD</span>
                       </div>
                     </div>
@@ -250,7 +250,7 @@ export default function Home() {
 
                   {/* Mini Cart Capsule mockup */}
                   <div className="bg-[#1E293B] rounded-full p-2 text-white flex items-center justify-between px-3 text-[10px]">
-                    <span className="font-bold">1 Item  •  $14.99</span>
+                    <span className="font-bold">1 Item  •  ₹14.99</span>
                     <span className="text-[#FF5A36] font-bold flex items-center gap-0.5">
                       <span>View Cart</span>
                       <ArrowRight className="w-2.5 h-2.5" />
@@ -382,7 +382,7 @@ export default function Home() {
             </div>
 
             <div className="py-4">
-              <span className="font-playfair text-5xl font-black text-[#1E293B]">$0</span>
+              <span className="font-playfair text-5xl font-black text-[#1E293B]">₹0</span>
               <span className="text-slate-400 font-semibold text-sm"> / forever</span>
             </div>
 
