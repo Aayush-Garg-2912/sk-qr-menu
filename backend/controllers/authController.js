@@ -243,23 +243,15 @@ export const googleLogin = async (req, res) => {
       });
     }
 
-    let email, name, picture;
+    const ticket = await client.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
 
-    if (credential === 'dev-bypass-token') {
-      email = 'developer@shop.com';
-      name = 'Developer Admin';
-      picture = '';
-    } else {
-      const ticket = await client.verifyIdToken({
-        idToken: credential,
-        audience: process.env.GOOGLE_CLIENT_ID,
-      });
-
-      const payload = ticket.getPayload();
-      email = payload.email;
-      name = payload.name;
-      picture = payload.picture;
-    }
+    const payload = ticket.getPayload();
+    email = payload.email;
+    name = payload.name;
+    picture = payload.picture;
 
     // Check if shop admin already exists
     let shop = await Shop.findOne({ email });

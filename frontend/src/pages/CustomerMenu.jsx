@@ -4,6 +4,8 @@ import axios from 'axios';
 import { ShoppingBag, MessageSquare, Sparkles, FileText, CheckCircle2, ChevronRight, Search, X, ArrowRight } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
 export default function CustomerMenu() {
   const { id } = useParams();
   const [shop, setShop] = useState(null);
@@ -18,14 +20,14 @@ export default function CustomerMenu() {
   useEffect(() => {
     const fetchMenu = async () => {
       try {
-        const shopRes = await axios.get(`http://localhost:5000/api/public/shop/${id}`);
+        const shopRes = await axios.get(`${API_URL}/public/shop/${id}`);
         setShop(shopRes.data.data.shop);
 
-        const productsRes = await axios.get(`http://localhost:5000/api/public/shop/${id}/products`);
+        const productsRes = await axios.get(`${API_URL}/public/shop/${id}/products`);
         setProducts(productsRes.data.data.products);
 
         // Record a menu visit
-        axios.post(`http://localhost:5000/api/public/shop/${id}/view`).catch(err => {
+        axios.post(`${API_URL}/public/shop/${id}/view`).catch(err => {
           console.error('Failed to increment view count:', err);
         });
       } catch (err) {
@@ -150,7 +152,7 @@ export default function CustomerMenu() {
 
     // Record an order redirection
     const shopId = shop.id || shop._id;
-    axios.post(`http://localhost:5000/api/public/shop/${shopId}/order`).catch(err => {
+    axios.post(`${API_URL}/public/shop/${shopId}/order`).catch(err => {
       console.error('Failed to increment order count:', err);
     });
 

@@ -105,28 +105,18 @@ export default function LoginSignup({ isLoginDefault = true }) {
               </div>
             )}
 
-            {/* Google OAuth Button & Developer Bypass */}
-            <div className="space-y-3">
-              <div className="w-full flex flex-col gap-2.5">
-                <div className="w-full flex justify-center">
-                  <GoogleLogin
-                    onSuccess={handleGoogleSuccess}
-                    onError={handleGoogleError}
-                    useOneTap
-                    width="100%"
-                    theme="outline"
-                    shape="rectangular"
-                    text={isLogin ? 'signin_with' : 'signup_with'}
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleGoogleSuccess({ credential: 'dev-bypass-token' })}
-                  className="w-full py-2.5 px-4 bg-slate-50 border border-[#E5E7EB] hover:bg-slate-100 text-slate-700 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 transition-all duration-200 hover:shadow-sm"
-                >
-                  <Terminal className="w-4 h-4 text-[#FF5A36]" />
-                  <span>Developer Bypass Login (Mock Google Account)</span>
-                </button>
+            {/* Google OAuth Button */}
+            <div className="space-y-4">
+              <div className="w-full flex justify-center">
+                <GoogleLogin
+                  onSuccess={handleGoogleSuccess}
+                  onError={handleGoogleError}
+                  useOneTap
+                  width="100%"
+                  theme="outline"
+                  shape="rectangular"
+                  text={isLogin ? 'signin_with' : 'signup_with'}
+                />
               </div>
 
               <div className="relative flex items-center justify-center my-6">
