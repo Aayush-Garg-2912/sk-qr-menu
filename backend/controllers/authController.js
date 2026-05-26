@@ -248,10 +248,7 @@ export const googleLogin = async (req, res) => {
       audience: process.env.GOOGLE_CLIENT_ID,
     });
 
-    const payload = ticket.getPayload();
-    email = payload.email;
-    name = payload.name;
-    picture = payload.picture;
+    const { email, name, picture } = ticket.getPayload();
 
     // Check if shop admin already exists
     let shop = await Shop.findOne({ email });
