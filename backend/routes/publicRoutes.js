@@ -9,7 +9,7 @@ const router = express.Router();
 // @access  Public
 router.get('/shop/:shopId', async (req, res) => {
   try {
-    const shop = await Shop.findById(req.params.shopId).select('shopName logoUrl whatsappNumber category sections qrLogoUrl menuBanner');
+    const shop = await Shop.findById(req.params.shopId).select('shopName logoUrl whatsappNumber category sections qrLogoUrl menuBanner currency');
     if (!shop) {
       return res.status(404).json({
         status: 'fail',
@@ -28,6 +28,7 @@ router.get('/shop/:shopId', async (req, res) => {
           sections: shop.sections || ['General'],
           qrLogoUrl: shop.qrLogoUrl || '',
           menuBanner: shop.menuBanner || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=80',
+          currency: shop.currency || 'INR',
         },
       },
     });
@@ -46,7 +47,6 @@ router.get('/shop/:shopId/products', async (req, res) => {
   try {
     const products = await Product.find({
       shopId: req.params.shopId,
-      isAvailable: true,
     });
     res.status(200).json({
       status: 'success',

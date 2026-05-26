@@ -6,6 +6,7 @@ import authRoutes from './routes/authRoutes.js';
 import productRoutes from './routes/productRoutes.js';
 import publicRoutes from './routes/publicRoutes.js';
 import shopRoutes from './routes/shopRoutes.js';
+import feedbackRoutes from './routes/feedbackRoutes.js';
 
 // Load env variables
 dotenv.config();
@@ -25,6 +26,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/public', publicRoutes);
 app.use('/api/shop', shopRoutes);
+app.use('/api/feedback', feedbackRoutes);
 
 // Health Check Route
 app.get('/api/health', (req, res) => {

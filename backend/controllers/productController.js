@@ -19,6 +19,9 @@ export const createProduct = async (req, res) => {
     if (req.file) {
       finalImageUrl = await uploadImage(req.file, 'products');
     }
+    if (!finalImageUrl) {
+      finalImageUrl = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80';
+    }
 
     const parsedPrice = Number(price);
     const parsedIsAvailable = isAvailable !== undefined ? (isAvailable === 'true' || isAvailable === true) : true;

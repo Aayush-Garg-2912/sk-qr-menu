@@ -67,6 +67,7 @@ export const signup = async (req, res) => {
           ordersGenerated: shop.ordersGenerated || 0,
           qrLogoUrl: shop.qrLogoUrl || '',
           menuBanner: shop.menuBanner || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=80',
+          currency: shop.currency || 'INR',
         },
       },
     });
@@ -127,6 +128,7 @@ export const login = async (req, res) => {
           ordersGenerated: shop.ordersGenerated || 0,
           qrLogoUrl: shop.qrLogoUrl || '',
           menuBanner: shop.menuBanner || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=80',
+          currency: shop.currency || 'INR',
         },
       },
     });
@@ -175,6 +177,7 @@ export const updateProfile = async (req, res) => {
     if (req.body.shopName) shop.shopName = req.body.shopName;
     if (req.body.whatsappNumber) shop.whatsappNumber = req.body.whatsappNumber;
     if (req.body.category !== undefined) shop.category = req.body.category;
+    if (req.body.currency !== undefined) shop.currency = req.body.currency;
 
     // Handle files if provided via upload.fields
     if (req.files) {
@@ -219,6 +222,7 @@ export const updateProfile = async (req, res) => {
           ordersGenerated: updatedShop.ordersGenerated || 0,
           qrLogoUrl: updatedShop.qrLogoUrl || '',
           menuBanner: updatedShop.menuBanner || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=80',
+          currency: updatedShop.currency || 'INR',
         },
       },
     });
@@ -288,6 +292,7 @@ export const googleLogin = async (req, res) => {
           ordersGenerated: shop.ordersGenerated || 0,
           qrLogoUrl: shop.qrLogoUrl || '',
           menuBanner: shop.menuBanner || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=80',
+          currency: shop.currency || 'INR',
         },
         isIncomplete: isNewUser || shop.shopName.endsWith("'s Shop") || shop.whatsappNumber === 'placeholder' || !shop.whatsappNumber,
       },

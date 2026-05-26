@@ -54,6 +54,11 @@ const shopSchema = new mongoose.Schema(
       type: String,
       default: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1000&q=80',
     },
+    currency: {
+      type: String,
+      default: 'INR',
+      uppercase: true,
+    },
   },
   {
     timestamps: true,

@@ -13,6 +13,8 @@ export default function LoginSignup({ isLoginDefault = true }) {
     password: '',
     whatsappNumber: '',
   });
+  const [countryCode, setCountryCode] = useState('+91');
+  const [phoneDigits, setPhoneDigits] = useState('');
 
   const { login, signup, loginWithGoogle } = useAuth();
 
@@ -34,10 +36,11 @@ export default function LoginSignup({ isLoginDefault = true }) {
         window.location.href = '/admin';
       }
     } else {
+      const fullWhatsAppNumber = `${countryCode}${phoneDigits.replace(/\D/g, '')}`;
       const res = await signup(
         formData.shopName,
         '', // Empty logoUrl initial
-        formData.whatsappNumber,
+        fullWhatsAppNumber,
         formData.email,
         formData.password
       );
@@ -147,15 +150,35 @@ export default function LoginSignup({ isLoginDefault = true }) {
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-[#6B7280] uppercase tracking-wider mb-1.5">WhatsApp Number</label>
-                    <input
-                      type="text"
-                      name="whatsappNumber"
-                      value={formData.whatsappNumber}
-                      onChange={handleChange}
-                      placeholder="e.g. +1 (555) 019-2834"
-                      className="w-full bg-[#F9FAFB] border border-[#E5E7EB] focus:border-[#FF5A36] rounded-xl px-4 py-3 text-sm text-[#1A1A1A] focus:outline-none transition-colors"
-                      required
-                    />
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={countryCode}
+                        onChange={(e) => setCountryCode(e.target.value)}
+                        className="bg-[#F9FAFB] border border-[#E5E7EB] focus:border-[#FF5A36] rounded-xl px-3 py-3 text-sm text-[#1A1A1A] focus:outline-none transition-colors w-32"
+                      >
+                        <option value="+91">🇮🇳 +91</option>
+                        <option value="+1">🇺🇸 +1</option>
+                        <option value="+44">🇬🇧 +44</option>
+                        <option value="+971">🇦🇪 +971</option>
+                        <option value="+61">🇦🇺 +61</option>
+                        <option value="+65">🇸🇬 +65</option>
+                        <option value="+49">🇩🇪 +49</option>
+                        <option value="+33">🇫🇷 +33</option>
+                        <option value="+966">🇸🇦 +966</option>
+                        <option value="+968">🇴🇲 +968</option>
+                        <option value="+974">🇶🇦 +974</option>
+                        <option value="+965">🇰🇼 +965</option>
+                        <option value="+973">🇧🇭 +973</option>
+                      </select>
+                      <input
+                        type="text"
+                        value={phoneDigits}
+                        onChange={(e) => setPhoneDigits(e.target.value)}
+                        placeholder="98765 43210"
+                        className="flex-grow bg-[#F9FAFB] border border-[#E5E7EB] focus:border-[#FF5A36] rounded-xl px-4 py-3 text-sm text-[#1A1A1A] focus:outline-none transition-colors"
+                        required
+                      />
+                    </div>
                   </div>
                 </>
               )}

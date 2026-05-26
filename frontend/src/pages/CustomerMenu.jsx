@@ -12,13 +12,27 @@ if (API_URL) {
   }
 }
 
-const formatPrice = (price) => {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(price);
+const formatPrice = (price, currencyCode = 'INR') => {
+  const currencyMap = {
+    INR: { locale: 'en-IN', symbol: '₹' },
+    USD: { locale: 'en-US', symbol: '$' },
+    EUR: { locale: 'de-DE', symbol: '€' },
+    GBP: { locale: 'en-GB', symbol: '£' },
+    AED: { locale: 'ar-AE', symbol: 'د.إ' },
+    AUD: { locale: 'en-AU', symbol: 'A$' },
+    CAD: { locale: 'en-CA', symbol: 'C$' }
+  };
+  const config = currencyMap[currencyCode] || currencyMap['INR'];
+  try {
+    return new Intl.NumberFormat(config.locale, {
+      style: 'currency',
+      currency: currencyCode,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(price);
+  } catch (e) {
+    return `${config.symbol}${Number(price).toFixed(2)}`;
+  }
 };
 
 export default function CustomerMenu() {
@@ -31,6 +45,21 @@ export default function CustomerMenu() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showCheckoutSuccess, setShowCheckoutSuccess] = useState(false);
+  const [feedbacks, setFeedbacks] = useState([]);
+  const [feedbackName, setFeedbackName] = useState('');
+  const [feedbackRating, setFeedbackRating] = useState(5);
+  const [feedbackComment, setFeedbackComment] = useState('');
+  const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
+
+  const fetchFeedbacks = async () => {
+    try {
+      const res = await axios.get(`${API_URL}/feedback/shop/${id}`);
+      setFeedbacks(res.data.data.feedbacks);
+    } catch (err) {
+      console.error('Failed to fetch feedbacks:', err);
+    }
+  };
 
   useEffect(() => {
     const fetchMenu = async () => {
@@ -40,6 +69,9 @@ export default function CustomerMenu() {
 
         const productsRes = await axios.get(`${API_URL}/public/shop/${id}/products`);
         setProducts(productsRes.data.data.products);
+
+        // Fetch feedbacks
+        fetchFeedbacks();
 
         // Record a menu visit
         axios.post(`${API_URL}/public/shop/${id}/view`).catch(err => {
@@ -54,6 +86,32 @@ export default function CustomerMenu() {
     };
     fetchMenu();
   }, [id]);
+
+  const handleFeedbackSubmit = async (e) => {
+    e.preventDefault();
+    setFeedbackSubmitting(true);
+    setSubmitSuccess(false);
+    try {
+      const res = await axios.post(`${API_URL}/feedback/shop/${id}`, {
+        customerName: feedbackName,
+        rating: feedbackRating,
+        comment: feedbackComment
+      });
+      if (res.data.status === 'success') {
+        setSubmitSuccess(true);
+        setFeedbackName('');
+        setFeedbackComment('');
+        setFeedbackRating(5);
+        fetchFeedbacks();
+        setTimeout(() => setSubmitSuccess(false), 5000);
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Failed to submit feedback. Please try again.');
+    } finally {
+      setFeedbackSubmitting(false);
+    }
+  };
 
   const addToCart = (product) => {
     const currentQty = cart[product._id]?.qty || 0;
@@ -140,8 +198,17 @@ export default function CustomerMenu() {
     cartItems.forEach((item) => {
       doc.text(item.product.itemName, 15, y);
       doc.text(String(item.qty), 117, y);
-      doc.text(`Rs. ${item.product.price.toFixed(2)}`, 140, y);
-      doc.text(`Rs. ${(item.product.price * item.qty).toFixed(2)}`, 170, y);
+      const getSafePdfCurrency = (code) => {
+        if (code === 'INR') return 'Rs.';
+        if (code === 'USD') return '$';
+        if (code === 'GBP') return '£';
+        if (code === 'EUR') return 'EUR';
+        return code || 'Rs.';
+      };
+      const pdfCurrency = getSafePdfCurrency(shop?.currency);
+
+      doc.text(`${pdfCurrency} ${item.product.price.toFixed(2)}`, 140, y);
+      doc.text(`${pdfCurrency} ${(item.product.price * item.qty).toFixed(2)}`, 170, y);
       y += 10;
     });
 
@@ -151,7 +218,7 @@ export default function CustomerMenu() {
     doc.setTextColor(26, 26, 26);
     doc.text('TOTAL:', 125, y + 5);
     doc.setTextColor(255, 90, 54);
-    doc.text(`Rs. ${cartTotal.toFixed(2)}`, 170, y + 5);
+    doc.text(`${pdfCurrency} ${cartTotal.toFixed(2)}`, 170, y + 5);
 
     doc.setTextColor(150, 150, 150);
     doc.setFontSize(9);
@@ -173,11 +240,14 @@ export default function CustomerMenu() {
 
     generatePDF();
 
+    const currencySymbols = { INR: '₹', USD: '$', EUR: '€', GBP: '£', AED: 'د.إ', AUD: 'A$', CAD: 'C$' };
+    const curSymbol = currencySymbols[shop?.currency] || '₹';
+
     let message = `*New Order from SK QR Menu*\n\n`;
     cartItems.forEach((item) => {
-      message += `• *${item.product.itemName}* x ${item.qty} - ₹${(item.product.price * item.qty).toFixed(2)}\n`;
+      message += `• *${item.product.itemName}* x ${item.qty} - ${curSymbol}${(item.product.price * item.qty).toFixed(2)}\n`;
     });
-    message += `\n*Grand Total: ₹${cartTotal.toFixed(2)}*\n\n_(Invoice receipt downloaded)_`;
+    message += `\n*Grand Total: ${curSymbol}${cartTotal.toFixed(2)}*\n\n_(Invoice receipt downloaded)_`;
 
     const cleanedPhone = shop.whatsappNumber.replace(/[^0-9]/g, '');
     const url = `https://wa.me/${cleanedPhone}?text=${encodeURIComponent(message)}`;
@@ -321,7 +391,9 @@ export default function CustomerMenu() {
                     return (
                       <div
                         key={product._id}
-                        className="bg-white rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-[#EFEFEF] overflow-hidden transition-all duration-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] hover:-translate-y-1 flex flex-col justify-between"
+                        className={`bg-white rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] border border-[#EFEFEF] overflow-hidden transition-all duration-300 hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)] hover:-translate-y-1 flex flex-col justify-between relative ${
+                          product.isAvailable === false ? 'opacity-60 grayscale-[30%]' : ''
+                        }`}
                       >
                         {/* Food Image */}
                         <div className="w-full h-36 md:h-44 relative overflow-hidden bg-gray-100 flex-shrink-0">
@@ -336,6 +408,12 @@ export default function CustomerMenu() {
                               }`} />
                             </div>
                           </div>
+
+                          {product.isAvailable === false && (
+                            <div className="absolute top-2.5 right-2.5 z-10 bg-red-500 text-white text-[9px] font-black tracking-wider uppercase px-2 py-1 rounded-full shadow-sm">
+                              Out of Stock
+                            </div>
+                          )}
 
                           {/* Image Fallback */}
                           {showFallback ? (
@@ -367,11 +445,18 @@ export default function CustomerMenu() {
                           {/* Price & Action Button */}
                           <div className="flex items-center justify-between gap-2 pt-1">
                             <span className="text-sm text-[#FF5A36] font-bold">
-                              {formatPrice(product.price)}
+                              {formatPrice(product.price, shop?.currency)}
                             </span>
                             
                             <div className="w-24">
-                              {inCart ? (
+                              {product.isAvailable === false ? (
+                                <button
+                                  disabled
+                                  className="bg-gray-100 border border-gray-200 text-gray-400 text-[10px] font-black py-1.5 w-full rounded-xl cursor-not-allowed text-center"
+                                >
+                                  Unavailable
+                                </button>
+                              ) : inCart ? (
                                 <div className="flex items-center justify-between border border-[#FF5A36]/20 text-[#FF5A36] shadow-sm rounded-xl px-2 py-1 w-full text-xs font-black select-none bg-[#FF5A36]/5">
                                   <button
                                     onClick={() => removeFromCart(product._id)}
@@ -406,6 +491,109 @@ export default function CustomerMenu() {
             ))
           })()
         )}
+
+        {/* 5. Customer Feedback & Reviews Section */}
+        {shop && (
+          <div className="mt-12 border-t border-[#EFEFEF] pt-10 space-y-8 pb-10">
+            <div className="text-center max-w-md mx-auto space-y-1.5">
+              <h3 className="text-lg font-black text-[#1A1A1A] font-playfair">Share Your Experience</h3>
+              <p className="text-xs text-[#6B7280]">
+                We value your thoughts! Let us know how you liked our dishes and service.
+              </p>
+            </div>
+
+            <form onSubmit={handleFeedbackSubmit} className="max-w-md mx-auto bg-[#FAFAFA] border border-[#EFEFEF] rounded-3xl p-6 space-y-4">
+              {submitSuccess && (
+                <div className="bg-green-50 border border-green-200 text-green-700 text-xs p-3 rounded-xl flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-green-500" />
+                  <span>Thank you! Your feedback has been submitted successfully.</span>
+                </div>
+              )}
+              
+              <div>
+                <label className="block text-[10px] font-bold text-[#6B7280] uppercase tracking-wider mb-1">Your Name</label>
+                <input
+                  type="text"
+                  required
+                  value={feedbackName}
+                  onChange={(e) => setFeedbackName(e.target.value)}
+                  placeholder="e.g. John Doe"
+                  className="w-full bg-white border border-[#E5E7EB] rounded-xl px-4 py-2.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#FF5A36] transition-colors"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold text-[#6B7280] uppercase tracking-wider mb-1">Rating</label>
+                <div className="flex items-center gap-1.5">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setFeedbackRating(star)}
+                      className={`text-xl focus:outline-none transition-colors ${
+                        star <= feedbackRating ? 'text-amber-400' : 'text-gray-300'
+                      }`}
+                    >
+                      ★
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold text-[#6B7280] uppercase tracking-wider mb-1">Your Comments</label>
+                <textarea
+                  required
+                  rows="3"
+                  value={feedbackComment}
+                  onChange={(e) => setFeedbackComment(e.target.value)}
+                  placeholder="Tell us about the taste, portion sizes, layout, or service..."
+                  className="w-full bg-white border border-[#E5E7EB] rounded-xl px-4 py-2.5 text-xs text-[#1A1A1A] focus:outline-none focus:border-[#FF5A36] transition-colors resize-none"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={feedbackSubmitting}
+                className="w-full bg-[#1A1A1A] hover:bg-[#2A2A2A] text-white py-2.5 rounded-xl text-xs font-bold transition-all shadow-md active:scale-98 disabled:opacity-50"
+              >
+                {feedbackSubmitting ? 'Submitting...' : 'Submit Review'}
+              </button>
+            </form>
+
+            {/* Display list of recent reviews */}
+            <div className="max-w-md mx-auto space-y-4">
+              <h4 className="font-extrabold text-xs text-[#1A1A1A] uppercase tracking-wider border-b border-[#EFEFEF] pb-2">Recent Customer Reviews ({feedbacks.length})</h4>
+              
+              {feedbacks.length === 0 ? (
+                <p className="text-center py-4 text-xs text-gray-400">Be the first to review this menu!</p>
+              ) : (
+                <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
+                  {feedbacks.map((f) => (
+                    <div key={f._id} className="bg-white border border-[#EFEFEF] p-4 rounded-2xl shadow-sm space-y-2">
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <h5 className="font-bold text-xs text-[#1A1A1A]">{f.customerName}</h5>
+                          <span className="text-[9px] text-gray-400">
+                            {new Date(f.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                        <div className="flex text-amber-400 text-[10px] font-bold">
+                          {Array.from({ length: 5 }).map((_, i) => (
+                            <span key={i}>{i < f.rating ? '★' : '☆'}</span>
+                          ))}
+                        </div>
+                      </div>
+                      <p className="text-xs text-[#4B5563] italic font-medium leading-relaxed bg-[#FAFAFA] p-2.5 rounded-xl border border-[#EFEFEF]">
+                        "{f.comment}"
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 6. Non-Intrusive Floating Sticky Cart */}
@@ -420,7 +608,7 @@ export default function CustomerMenu() {
             </div>
             <div>
               <p className="text-[10px] text-gray-400 font-bold tracking-wider uppercase leading-none mb-0.5">{cartItems.length} items added</p>
-              <p className="text-md font-extrabold text-white leading-none">{formatPrice(cartTotal)}</p>
+              <p className="text-md font-extrabold text-white leading-none">{formatPrice(cartTotal, shop?.currency)}</p>
             </div>
           </div>
           

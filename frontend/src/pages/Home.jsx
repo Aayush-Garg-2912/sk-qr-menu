@@ -215,7 +215,7 @@ export default function Home() {
 
                   {/* Search Bar Placeholder */}
                   <div className="bg-[#F4F4F6] rounded-xl px-3 py-2 text-[11px] text-slate-400 flex items-center justify-between border border-slate-100">
-                    <span>Search dishes, beverages...</span>
+                    <span>Search menu...</span>
                     <span className="text-[#FF5A36]">🔍</span>
                   </div>
 
@@ -395,7 +395,7 @@ export default function Home() {
               </li>
               <li className="flex items-center gap-2.5">
                 <Check className="w-4 h-4 text-[#FF5A36]" />
-                <span>Unlimited Dishes and Drink Items</span>
+                <span>Unlimited Menu Items</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Check className="w-4 h-4 text-[#FF5A36]" />

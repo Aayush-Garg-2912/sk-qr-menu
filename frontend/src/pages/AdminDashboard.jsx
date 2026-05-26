@@ -3,13 +3,67 @@ import { useAuth, api } from '../context/AuthContext';
 import { LogOut, Plus, Trash2, Globe, Sparkles, QrCode, Download, Settings, ShoppingBag, ArrowRight, Search, CheckCircle, Palette, ChevronUp, ChevronDown } from 'lucide-react';
 import { QRCode } from 'react-qrcode-logo';
 
-const formatPrice = (price) => {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(price);
+const formatPrice = (price, currencyCode = 'INR') => {
+  const currencyMap = {
+    INR: { locale: 'en-IN', symbol: '₹' },
+    USD: { locale: 'en-US', symbol: '$' },
+    EUR: { locale: 'de-DE', symbol: '€' },
+    GBP: { locale: 'en-GB', symbol: '£' },
+    AED: { locale: 'ar-AE', symbol: 'د.إ' },
+    AUD: { locale: 'en-AU', symbol: 'A$' },
+    CAD: { locale: 'en-CA', symbol: 'C$' }
+  };
+  const config = currencyMap[currencyCode] || currencyMap['INR'];
+  try {
+    return new Intl.NumberFormat(config.locale, {
+      style: 'currency',
+      currency: currencyCode,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(price);
+  } catch (e) {
+    return `${config.symbol}${Number(price).toFixed(2)}`;
+  }
+};
+
+const countryCodes = [
+  { code: '+91', label: '🇮🇳 +91', name: 'India' },
+  { code: '+1', label: '🇺🇸 +1', name: 'US/Canada' },
+  { code: '+44', label: '🇬🇧 +44', name: 'UK' },
+  { code: '+971', label: '🇦🇪 +971', name: 'UAE' },
+  { code: '+61', label: '🇦🇺 +61', name: 'Australia' },
+  { code: '+65', label: '🇸🇬 +65', name: 'Singapore' },
+  { code: '+49', label: '🇩🇪 +49', name: 'Germany' },
+  { code: '+33', label: '🇫🇷 +33', name: 'France' },
+  { code: '+966', label: '🇸🇦 +966', name: 'Saudi Arabia' },
+  { code: '+968', label: '🇴🇲 +968', name: 'Oman' },
+  { code: '+974', label: '🇶🇦 +974', name: 'Qatar' },
+  { code: '+965', label: '🇰🇼 +965', name: 'Kuwait' },
+  { code: '+973', label: '🇧🇭 +973', name: 'Bahrain' },
+];
+
+const parsePhoneNumber = (fullNumber) => {
+  if (!fullNumber) return { countryCode: '+91', phoneNumber: '' };
+  const sortedCodes = [...countryCodes].sort((a, b) => b.code.length - a.code.length);
+  for (const c of sortedCodes) {
+    if (fullNumber.startsWith(c.code)) {
+      return {
+        countryCode: c.code,
+        phoneNumber: fullNumber.slice(c.code.length),
+      };
+    }
+  }
+  if (fullNumber.startsWith('+')) {
+    const match = fullNumber.match(/^\+(\d{1,4})/);
+    if (match) {
+      const code = '+' + match[1];
+      return {
+        countryCode: code,
+        phoneNumber: fullNumber.slice(code.length),
+      };
+    }
+  }
+  return { countryCode: '+91', phoneNumber: fullNumber };
 };
 
 export default function AdminDashboard() {
@@ -54,6 +108,9 @@ export default function AdminDashboard() {
   const [menuBannerFile, setMenuBannerFile] = useState(null);
   const [menuBannerPreview, setMenuBannerPreview] = useState('');
   const [sectionsList, setSectionsList] = useState([]);
+  const [feedbacks, setFeedbacks] = useState([]);
+  const [countryCode, setCountryCode] = useState('+91');
+  const [phoneNumber, setPhoneNumber] = useState('');
 
   // Shop Setup Studio Draft Form State
   const [draftShop, setDraftShop] = useState({
@@ -62,7 +119,24 @@ export default function AdminDashboard() {
     whatsappNumber: '',
     category: '',
     menuBanner: '',
+    currency: 'INR',
   });
+
+  const fetchFeedbacks = async () => {
+    try {
+      const res = await api.get('/feedback');
+      setFeedbacks(res.data.data.feedbacks);
+    } catch (err) {
+      console.error(err);
+      setError('Failed to fetch feedback logs');
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'feedback') {
+      fetchFeedbacks();
+    }
+  }, [activeTab]);
 
   // Load shop details into draft form
   useEffect(() => {
@@ -73,7 +147,11 @@ export default function AdminDashboard() {
         whatsappNumber: shop.whatsappNumber || '',
         category: shop.category || '',
         menuBanner: shop.menuBanner || '',
+        currency: shop.currency || 'INR',
       });
+      const parsed = parsePhoneNumber(shop.whatsappNumber || '');
+      setCountryCode(parsed.countryCode);
+      setPhoneNumber(parsed.phoneNumber);
       
       const rawSections = shop.sections || ['General'];
       const filtered = rawSections.filter(s => s !== 'General');
@@ -271,8 +349,10 @@ export default function AdminDashboard() {
     try {
       const formData = new FormData();
       formData.append('shopName', draftShop.shopName);
-      formData.append('whatsappNumber', draftShop.whatsappNumber);
+      const compiledPhone = `${countryCode}${phoneNumber.replace(/\D/g, '')}`;
+      formData.append('whatsappNumber', compiledPhone);
       formData.append('category', draftShop.category);
+      formData.append('currency', draftShop.currency || 'INR');
       if (logoFile) {
         formData.append('logo', logoFile);
       } else {
@@ -410,6 +490,17 @@ export default function AdminDashboard() {
           <Settings className="w-4 h-4" />
           <span>Shop Setup Studio</span>
         </button>
+        <button
+          onClick={() => { setActiveTab('feedback'); localStorage.setItem('adminActiveTab', 'feedback'); }}
+          className={`py-3.5 px-6 font-bold text-sm transition-all border-b-2 -mb-[2px] flex items-center gap-2 ${
+            activeTab === 'feedback'
+              ? 'border-[#FF5A36] text-[#FF5A36]'
+              : 'border-transparent text-[#6B7280] hover:text-[#1A1A1A]'
+          }`}
+        >
+          <Globe className="w-4 h-4" />
+          <span>Reviews & Feedback</span>
+        </button>
       </div>
 
       {/* Notification Toast */}
@@ -541,7 +632,7 @@ export default function AdminDashboard() {
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold text-[#1A1A1A] flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-[#FF5A36]" />
-                <span>Menu Dishes</span>
+                <span>Menu</span>
               </h2>
               <button
                 onClick={() => setShowAddForm(!showAddForm)}
@@ -663,20 +754,21 @@ export default function AdminDashboard() {
                       )}
                       <div>
                         <h3 className="font-bold text-sm text-[#1A1A1A]">{product.itemName}</h3>
-                        <p className="text-xs text-[#FF5A36] font-bold">{formatPrice(product.price)}</p>
+                        <p className="text-xs text-[#FF5A36] font-bold">{formatPrice(product.price, shop?.currency)}</p>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => toggleAvailability(product)}
-                        className={`text-[10px] font-bold px-2 py-1 rounded-lg border transition-all ${
+                        className={`text-[10px] font-extrabold px-3 py-1.5 rounded-full border transition-all flex items-center gap-1 active:scale-95 ${
                           product.isAvailable
-                            ? 'bg-[#FF5A36]/10 border-[#FF5A36]/20 text-[#FF5A36]'
-                            : 'bg-gray-50 border-gray-100 text-[#6B7280]'
+                            ? 'bg-green-50 border-green-200 text-green-600 shadow-sm'
+                            : 'bg-red-50 border-red-200 text-red-600 shadow-sm'
                         }`}
                       >
-                        {product.isAvailable ? 'Active' : 'Draft'}
+                        <span className={`w-1.5 h-1.5 rounded-full ${product.isAvailable ? 'bg-green-500' : 'bg-red-500 animate-pulse'}`} />
+                        <span>{product.isAvailable ? 'In Stock' : 'Out of Stock'}</span>
                       </button>
                       <button
                         onClick={() => handleDeleteProduct(product._id)}
@@ -726,7 +818,7 @@ export default function AdminDashboard() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#6B7280] mb-1">Shop Logo Upload</label>
+                <label className="block text-xs font-semibold text-[#6B7280] mb-1">Upload Logo (Shop Profile Picture)</label>
                 <div className="flex items-center gap-4">
                   {/* Preview Indicator */}
                   <div className="w-16 h-16 rounded-2xl bg-[#FAFAFA] border border-[#EFEFEF] flex items-center justify-center overflow-hidden shadow-sm flex-shrink-0">
@@ -741,7 +833,7 @@ export default function AdminDashboard() {
                   <label className="flex-grow flex flex-col items-center justify-center bg-[#FAFAFA] border border-dashed border-[#E5E7EB] hover:border-[#FF5A36] rounded-2xl p-4 cursor-pointer transition-all hover:bg-[#FF5A36]/5 group">
                     <Plus className="w-5 h-5 text-gray-400 group-hover:text-[#FF5A36] mb-1" />
                     <span className="text-xs font-semibold text-[#6B7280] group-hover:text-[#FF5A36]">
-                      {logoFile ? logoFile.name : "Select shop logo image"}
+                      {logoFile ? logoFile.name : "Upload Logo"}
                     </span>
                     <input
                       type="file"
@@ -761,14 +853,42 @@ export default function AdminDashboard() {
 
               <div>
                 <label className="block text-xs font-semibold text-[#6B7280] mb-1">WhatsApp Order Recipient Phone Number</label>
-                <input
-                  type="text"
-                  value={draftShop.whatsappNumber}
-                  onChange={(e) => setDraftShop({ ...draftShop, whatsappNumber: e.target.value })}
-                  placeholder="e.g. +1 (555) 019-2834"
+                <div className="flex items-center gap-2">
+                  <select
+                    value={countryCode}
+                    onChange={(e) => setCountryCode(e.target.value)}
+                    className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-xl px-3 py-2.5 text-sm text-[#1A1A1A] focus:outline-none focus:border-[#FF5A36] transition-colors w-32"
+                  >
+                    {countryCodes.map((c) => (
+                      <option key={c.code} value={c.code}>{c.label}</option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    placeholder="98765 43210"
+                    className="flex-grow bg-[#F9FAFB] border border-[#E5E7EB] rounded-xl px-4 py-2.5 text-sm text-[#1A1A1A] focus:outline-none focus:border-[#FF5A36] transition-colors"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#6B7280] mb-1">Shop Currency</label>
+                <select
+                  value={draftShop.currency || 'INR'}
+                  onChange={(e) => setDraftShop({ ...draftShop, currency: e.target.value })}
                   className="w-full bg-[#F9FAFB] border border-[#E5E7EB] rounded-xl px-4 py-2.5 text-sm text-[#1A1A1A] focus:outline-none focus:border-[#FF5A36] transition-colors"
-                  required
-                />
+                >
+                  <option value="INR">INR (₹) - Indian Rupee</option>
+                  <option value="USD">USD ($) - US Dollar</option>
+                  <option value="EUR">EUR (€) - Euro</option>
+                  <option value="GBP">GBP (£) - British Pound</option>
+                  <option value="AED">AED (د.إ) - UAE Dirham</option>
+                  <option value="AUD">AUD (A$) - Australian Dollar</option>
+                  <option value="CAD">CAD (C$) - Canadian Dollar</option>
+                </select>
               </div>
 
               <div>
@@ -783,7 +903,7 @@ export default function AdminDashboard() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#6B7280] mb-1">Menu Banner Image Upload</label>
+                <label className="block text-xs font-semibold text-[#6B7280] mb-1">Upload Banner (Top Header Background)</label>
                 <div className="flex flex-col gap-3">
                   {/* Banner Preview Area */}
                   <div className="w-full h-24 rounded-2xl bg-[#FAFAFA] border border-[#EFEFEF] flex items-center justify-center overflow-hidden shadow-sm relative">
@@ -798,7 +918,7 @@ export default function AdminDashboard() {
                   <label className="w-full flex flex-col items-center justify-center bg-[#FAFAFA] border border-dashed border-[#E5E7EB] hover:border-[#FF5A36] rounded-2xl p-4 cursor-pointer transition-all hover:bg-[#FF5A36]/5 group">
                     <Plus className="w-5 h-5 text-gray-400 group-hover:text-[#FF5A36] mb-1" />
                     <span className="text-xs font-semibold text-[#6B7280] group-hover:text-[#FF5A36]">
-                      {menuBannerFile ? menuBannerFile.name : "Select menu banner image"}
+                      {menuBannerFile ? menuBannerFile.name : "Upload Banner"}
                     </span>
                     <input
                       type="file"
@@ -835,7 +955,7 @@ export default function AdminDashboard() {
                 <span>Manage Menu Sections</span>
               </h2>
               <p className="text-xs text-[#6B7280] mt-1.5">
-                Organize your dishes by adding custom menu categories (e.g. Desserts, Beverages).
+                Organize your menu by adding custom categories (e.g. Desserts, Beverages).
               </p>
             </div>
 
@@ -1002,7 +1122,7 @@ export default function AdminDashboard() {
                   <div className="space-y-4">
                     {products.length === 0 ? (
                       <div>
-                        <p className="text-[10px] font-bold text-[#6B7280] uppercase tracking-wide">Menu Dishes</p>
+                        <p className="text-[10px] font-bold text-[#6B7280] uppercase tracking-wide">Menu</p>
                         <div className="bg-white border border-[#EFEFEF] p-8 text-center text-[#6B7280] text-xs rounded-xl mt-2">
                           Add products in Menu tab to preview here.
                         </div>
@@ -1032,14 +1152,20 @@ export default function AdminDashboard() {
                             <div className="grid grid-cols-2 gap-3">
                               {grouped[sectionName].slice(0, 4).map((product) => {
                                 const nonVegItem = ['chicken', 'beef', 'meat', 'egg', 'pepperoni', 'fish'].some(keyword => product.itemName.toLowerCase().includes(keyword));
+                                const isAvailable = product.isAvailable !== false;
                                 return (
-                                  <div key={product._id} className="bg-white border border-[#EFEFEF] rounded-xl flex flex-col justify-between overflow-hidden shadow-[0_2px_8px_rgba(0,0,0,0.01)]">
+                                  <div key={product._id} className={`bg-white border border-[#EFEFEF] rounded-xl flex flex-col justify-between overflow-hidden shadow-[0_2px_8px_rgba(0,0,0,0.01)] relative ${!isAvailable ? 'opacity-60 grayscale-[30%]' : ''}`}>
                                     <div className="w-full h-16 bg-gray-100 relative flex-shrink-0">
                                       <div className="absolute top-1 left-1 z-10 bg-white/95 rounded p-0.5 border border-[#EFEFEF] flex items-center justify-center">
                                         <div className={`w-2 h-2 rounded-sm border p-0.5 flex items-center justify-center ${nonVegItem ? 'border-red-600' : 'border-green-600'}`}>
                                           <div className={`w-0.5 h-0.5 rounded-full ${nonVegItem ? 'bg-red-600' : 'bg-green-600'}`} />
                                         </div>
                                       </div>
+                                      {!isAvailable && (
+                                        <div className="absolute top-1 right-1 z-10 bg-red-500 text-white text-[6px] font-black uppercase px-1 py-0.5 rounded shadow-sm">
+                                          Out of Stock
+                                        </div>
+                                      )}
                                       {product.imageUrl ? (
                                         <img src={product.imageUrl} alt="Dish" className="w-full h-full object-cover" />
                                       ) : (
@@ -1052,11 +1178,17 @@ export default function AdminDashboard() {
                                     <div className="p-2 space-y-1 bg-white flex flex-col justify-between flex-grow">
                                       <div className="space-y-0.5">
                                         <h4 className="font-extrabold text-[#1A1A1A] text-[10px] truncate leading-tight">{product.itemName}</h4>
-                                        <p className="text-[9px] text-[#FF5A36] font-bold">{formatPrice(product.price)}</p>
+                                        <p className="text-[9px] text-[#FF5A36] font-bold">{formatPrice(product.price, shop?.currency)}</p>
                                       </div>
-                                      <button className="bg-[#FAFAFA] border border-[#EFEFEF] text-[#FF5A36] text-[8px] font-black py-0.5 w-full rounded-lg shadow-sm">
-                                        + ADD
-                                      </button>
+                                      {isAvailable ? (
+                                        <button className="bg-[#FAFAFA] border border-[#EFEFEF] text-[#FF5A36] text-[8px] font-black py-0.5 w-full rounded-lg shadow-sm">
+                                          + ADD
+                                        </button>
+                                      ) : (
+                                        <button disabled className="bg-gray-100 border border-gray-200 text-gray-400 text-[8px] font-black py-0.5 w-full rounded-lg cursor-not-allowed">
+                                          Unavailable
+                                        </button>
+                                      )}
                                     </div>
                                   </div>
                                 );
@@ -1089,6 +1221,80 @@ export default function AdminDashboard() {
             </div>
           </div>
 
+        </div>
+      )}
+
+      {activeTab === 'feedback' && (
+        <div className="bg-white rounded-3xl border border-[#EFEFEF] p-6 sm:p-8 shadow-[0_4px_20px_rgba(0,0,0,0.02)] space-y-8 animate-fadeIn">
+          {/* Header */}
+          <div>
+            <h2 className="text-xl font-bold text-[#1E293B] font-playfair">Customer Reviews & Feedback</h2>
+            <p className="text-xs text-[#6B7280] mt-1">
+              Read reviews, track ratings, and see what your customers are saying about their dining experience.
+            </p>
+          </div>
+
+          {/* Metrics summary */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="bg-[#FAFAFA] border border-[#EFEFEF] rounded-2xl p-5 flex flex-col justify-center items-center text-center">
+              <span className="text-xs font-bold text-[#6B7280] uppercase tracking-wider mb-1">Average Star Rating</span>
+              <div className="flex items-center gap-2">
+                <span className="text-3xl font-black text-[#1E293B]">
+                  {feedbacks.length > 0
+                    ? (feedbacks.reduce((acc, f) => acc + f.rating, 0) / feedbacks.length).toFixed(1)
+                    : '0.0'}
+                </span>
+                <div className="flex text-amber-400">
+                  {Array.from({ length: 5 }).map((_, i) => {
+                    const avg = feedbacks.length > 0 ? feedbacks.reduce((acc, f) => acc + f.rating, 0) / feedbacks.length : 0;
+                    return (
+                      <span key={i} className="text-lg">
+                        {i < Math.round(avg) ? '★' : '☆'}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+            <div className="bg-[#FAFAFA] border border-[#EFEFEF] rounded-2xl p-5 flex flex-col justify-center items-center text-center">
+              <span className="text-xs font-bold text-[#6B7280] uppercase tracking-wider mb-1">Total Reviews Received</span>
+              <span className="text-3xl font-black text-[#1E293B]">{feedbacks.length}</span>
+            </div>
+          </div>
+
+          {/* Feedback Feed */}
+          <div className="space-y-4">
+            <h3 className="font-bold text-[#1E293B] text-sm border-b border-[#EFEFEF] pb-2">Recent Customer Feedback</h3>
+            
+            {feedbacks.length === 0 ? (
+              <div className="text-center py-12 text-[#6B7280] text-sm">
+                No customer feedback has been submitted yet.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[500px] overflow-y-auto pr-2">
+                {feedbacks.map((f) => (
+                  <div key={f._id} className="bg-white border border-[#EFEFEF] rounded-2xl p-4 space-y-3 shadow-sm hover:shadow-md transition-shadow relative">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <h4 className="font-bold text-sm text-[#1E293B]">{f.customerName}</h4>
+                        <span className="text-[10px] text-gray-400 font-medium">
+                          {new Date(f.createdAt).toLocaleDateString()} at {new Date(f.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                        </span>
+                      </div>
+                      <div className="flex text-amber-400 text-xs bg-amber-50 px-2 py-0.5 rounded-full border border-amber-100 font-bold">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <span key={i}>{i < f.rating ? '★' : '☆'}</span>
+                        ))}
+                      </div>
+                    </div>
+                    <p className="text-xs text-[#4B5563] leading-relaxed italic bg-gray-50 p-2.5 rounded-xl border border-gray-100">
+                      "{f.comment}"
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
